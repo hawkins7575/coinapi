@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitget API 설정</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e6ed;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        input[type="text"]:focus, input[type="password"]:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 25px;
+        }
+
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .info-box p {
+            color: #424242;
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .info-box a {
+            color: #1976d2;
+            text-decoration: none;
+        }
+
+        .info-box a:hover {
+            text-decoration: underline;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .dashboard-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .dashboard-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .dashboard-link a:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        .current-status {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .current-status h3 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .connection-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .indicator-connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .indicator-disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .indicator-connected .indicator-dot {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        .indicator-disconnected .indicator-dot {
+            background: #dc3545;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <i class="fas fa-key"></i>
+            Bitget API 설정
+        </h1>
+
+        <div class="current-status">
+            <h3><i class="fas fa-wifi"></i> 현재 연결 상태</h3>
+            <div class="connection-indicator indicator-disconnected" id="connectionIndicator">
+                <span class="indicator-dot"></span>
+                <span id="connectionText">연결 상태 확인 중...</span>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3><i class="fas fa-info-circle"></i> API 키 발급 방법</h3>
+            <p>
+                1. <a href="https://www.bitget.com/api-doc" target="_blank">Bitget 공식 사이트</a>에 로그인<br>
+                2. 계정 설정 → API 관리 → 새 API 키 생성<br>
+                3. 권한: <strong>읽기 전용</strong>으로 설정 (보안상 안전)<br>
+                4. 아래에 생성된 키 정보를 입력하세요
+            </p>
+        </div>
+
+        <form id="apiConfigForm">
+            <div class="form-group">
+                <label for="apiKey">API Key <span class="required">*</span></label>
+                <input type="text" id="apiKey" name="apiKey" required 
+                       placeholder="bg_xxxxxxxxxxxxxxxx">
+                <div class="help-text">Bitget에서 발급받은 API Key를 입력하세요</div>
+            </div>
+
+            <div class="form-group">
+                <label for="secretKey">Secret Key <span class="required">*</span></label>
+                <input type="password" id="secretKey" name="secretKey" required 
+                       placeholder="••••••••••••••••••••">
+                <div class="help-text">API Key와 함께 발급받은 Secret Key를 입력하세요</div>
+            </div>
+
+            <div class="form-group">
+                <label for="passphrase">Passphrase <span class="required">*</span></label>
+                <input type="password" id="passphrase" name="passphrase" required 
+                       placeholder="••••••••••••••••••••">
+                <div class="help-text">API 키 생성 시 설정한 Passphrase를 입력하세요</div>
+            </div>
+
+            <div class="form-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="isTestnet" name="isTestnet">
+                    <label for="isTestnet">테스트넷 사용 (개발/테스트용)</label>
+                </div>
+                <div class="help-text">실제 거래 데이터를 분석하려면 체크하지 마세요</div>
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">
+                <i class="fas fa-save"></i>
+                API 키 저장 및 연결
+            </button>
+        </form>
+
+        <div class="status-message" id="statusMessage"></div>
+
+        <div class="dashboard-link">
+            <a href="/analysis.html">
+                <i class="fas fa-chart-line"></i>
+                대시보드로 이동
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('apiConfigForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // 페이지 로드 시 기존 설정 확인
+        document.addEventListener('DOMContentLoaded', async function() {
+            await checkConnectionStatus();
+            
+            // 연결 상태를 주기적으로 확인 (30초마다)
+            setInterval(checkConnectionStatus, 30000);
+        });
+
+        // 연결 상태 확인
+        async function checkConnectionStatus() {
+            const indicator = document.getElementById('connectionIndicator');
+            const text = document.getElementById('connectionText');
+            
+            try {
+                const response = await fetch('/api/sync-status');
+                const result = await response.json();
+                
+                if (result.success && result.data.hasApiKeys) {
+                    updateConnectionIndicator('connected', 'API 키 설정됨 - 정상 연결');
+                    
+                    // 마지막 동기화 시간 표시
+                    if (result.data.lastSyncDate) {
+                        const lastSync = new Date(result.data.lastSyncDate);
+                        const now = new Date();
+                        const diffMinutes = Math.floor((now - lastSync) / (1000 * 60));
+                        
+                        if (diffMinutes < 60) {
+                            text.textContent = `API 연결됨 (${diffMinutes}분 전 동기화)`;
+                        } else if (diffMinutes < 1440) {
+                            text.textContent = `API 연결됨 (${Math.floor(diffMinutes / 60)}시간 전 동기화)`;
+                        } else {
+                            text.textContent = `API 연결됨 (${Math.floor(diffMinutes / 1440)}일 전 동기화)`;
+                        }
+                    }
+                    
+                    showStatus('이미 API 키가 설정되어 있습니다. 새로운 키로 업데이트하거나 대시보드로 이동하세요.', 'success');
+                } else {
+                    updateConnectionIndicator('disconnected', 'API 키가 설정되지 않음');
+                }
+            } catch (error) {
+                console.error('API 키 상태 확인 오류:', error);
+                updateConnectionIndicator('disconnected', '서버 연결 오류');
+            }
+        }
+
+        // 연결 상태 표시 업데이트
+        function updateConnectionIndicator(status, text) {
+            const indicator = document.getElementById('connectionIndicator');
+            const textElement = document.getElementById('connectionText');
+            
+            // 기존 상태 클래스 제거
+            indicator.classList.remove('indicator-connected', 'indicator-disconnected');
+            
+            // 새 상태 클래스 추가
+            indicator.classList.add(`indicator-${status}`);
+            textElement.textContent = text;
+        }
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(form);
+            const apiKey = formData.get('apiKey').trim();
+            const secretKey = formData.get('secretKey').trim();
+            const passphrase = formData.get('passphrase').trim();
+            const isTestnet = formData.get('isTestnet') === 'on';
+
+            // 유효성 검사
+            if (!apiKey || !secretKey || !passphrase) {
+                showStatus('모든 필수 항목을 입력해주세요.', 'error');
+                return;
+            }
+
+            if (!apiKey.startsWith('bg_')) {
+                showStatus('올바른 Bitget API Key 형식이 아닙니다. (bg_로 시작해야 함)', 'error');
+                return;
+            }
+
+            // 로딩 상태 표시
+            showLoading(true);
+
+            try {
+                const response = await fetch('/api/set-api-key', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        apiKey,
+                        secretKey,
+                        passphrase,
+                        isTestnet
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showStatus('✅ API 키가 성공적으로 저장되었습니다! 자동 동기화가 시작됩니다.', 'success');
+                    
+                    // 연결 상태 즉시 업데이트
+                    updateConnectionIndicator('connected', 'API 키 저장됨 - 동기화 시작');
+                    
+                    // 3초 후 대시보드로 자동 이동
+                    setTimeout(() => {
+                        window.location.href = '/analysis.html';
+                    }, 3000);
+                    
+                } else {
+                    showStatus(`❌ 설정 저장 실패: ${result.message}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('API 설정 오류:', error);
+                showStatus('❌ 서버 연결 오류가 발생했습니다. 다시 시도해주세요.', 'error');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        function showLoading(loading) {
+            if (loading) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<div class="spinner"></div> 연결 중...';
+            } else {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> API 키 저장 및 연결';
+            }
+        }
+
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message status-${type}`;
+            statusMessage.style.display = 'block';
+            
+            // 5초 후 메시지 숨김
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 5000);
+        }
+
+        // 입력 필드 포커스 시 도움말 강조
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('focus', function() {
+                const helpText = this.nextElementSibling;
+                if (helpText && helpText.classList.contains('help-text')) {
+                    helpText.style.color = '#667eea';
+                }
+            });
+
+            input.addEventListener('blur', function() {
+                const helpText = this.nextElementSibling;
+                if (helpText && helpText.classList.contains('help-text')) {
+                    helpText.style.color = '#6c757d';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

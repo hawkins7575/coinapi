@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitget 거래 분석 대시보드</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="/js/common-header.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #ffffff;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: #1a1a1a;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            border: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #ffffff;
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .period-selector {
+            display: flex;
+            gap: 8px;
+        }
+
+        .config-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #ffffff;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .config-link:hover {
+            background: #333;
+            color: #ffffff;
+            text-decoration: none;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-connected {
+            background: #1a3b2e;
+            color: #00ff88;
+            border: 1px solid #2a5c42;
+        }
+
+        .status-disconnected {
+            background: #3b1a1a;
+            color: #ff4444;
+            border: 1px solid #5c2a2a;
+        }
+
+        .status-checking {
+            background: #3b3b1a;
+            color: #ffaa00;
+            border: 1px solid #5c5c2a;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-connected .status-dot {
+            background: #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        .status-disconnected .status-dot {
+            background: #ff4444;
+        }
+
+        .status-checking .status-dot {
+            background: #ffaa00;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .period-btn {
+            padding: 8px 16px;
+            border: 1px solid #444;
+            background: #2a2a2a;
+            color: #ffffff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .period-btn.active {
+            background: #00d4ff;
+            color: #000000;
+            border-color: #00d4ff;
+        }
+
+        .period-btn:hover {
+            background: #333;
+        }
+
+        /* 통계 카드 그리드 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: #2a2a2a;
+            padding: 24px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            border-left: 4px solid #444;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .stat-card:hover {
+            border-left-color: #00d4ff;
+            box-shadow: 0 2px 8px rgba(0, 212, 255, 0.2);
+        }
+
+        .stat-card.positive {
+            border-left-color: #00ff88;
+        }
+
+        .stat-card.negative {
+            border-left-color: #ff4444;
+        }
+
+        .stat-title {
+            color: #888;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .stat-change {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #888;
+        }
+
+        .positive { color: #00ff88; }
+        .negative { color: #ff4444; }
+        .neutral { color: #ffffff; }
+
+
+        /* 차트 섹션 */
+        .charts-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: #1a1a1a;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #333;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* 테이블 섹션 */
+        .tables-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .table-card {
+            background: #1a1a1a;
+            border-radius: 12px;
+            border: 1px solid #333;
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 20px;
+            border-bottom: 1px solid #333;
+            background: #2a2a2a;
+        }
+
+        .table-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+
+        th {
+            background: #2a2a2a;
+            font-weight: 600;
+            font-size: 14px;
+            color: #888;
+        }
+
+        td {
+            font-size: 14px;
+            color: #ffffff;
+            background: #1a1a1a;
+        }
+
+        .symbol-cell {
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        .pnl-cell {
+            font-weight: 600;
+        }
+        
+        /* 확장 가능한 행 스타일 */
+        .expandable-row {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .expandable-row:hover {
+            background-color: #2a2a2a;
+        }
+        
+        .expanded {
+            background-color: #333;
+        }
+        
+        .expand-icon {
+            display: inline-block;
+            margin-right: 8px;
+            transition: transform 0.2s;
+        }
+        
+        .expand-icon.expanded {
+            transform: rotate(90deg);
+        }
+        
+        .detail-row {
+            background-color: #1a1a1a;
+            border-top: none;
+        }
+        
+        .detail-container {
+            padding: 16px;
+            border: 1px solid #333;
+            border-radius: 4px;
+            margin: 8px 0;
+            background-color: #2a2a2a;
+        }
+        
+        .detail-header {
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background-color: #1a1a1a;
+            border-radius: 4px;
+            border-left: 3px solid #333;
+        }
+        
+        .detail-item.profit {
+            border-left-color: #00ff88;
+        }
+        
+        .detail-item.loss {
+            border-left-color: #ff4444;
+        }
+        
+        .detail-label {
+            font-size: 12px;
+            color: #888;
+            font-weight: 500;
+        }
+        
+        .detail-value {
+            font-weight: 600;
+            color: #ffffff;
+        }
+        
+        .loading-details {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #888;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #333;
+            border-top: 2px solid #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 반응형 디자인 */
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .charts-section,
+            .tables-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .container {
+                padding: 16px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 헤더 -->
+        <div class="header">
+            <h1>
+                <i class="fas fa-chart-line"></i>
+                거래 분석 대시보드
+            </h1>
+            <div class="header-controls">
+                <div class="connection-status status-checking" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span id="statusText">연결 상태 확인 중...</span>
+                </div>
+                <a href="/advanced-analysis.html" class="config-link" style="background: #00d4ff; color: #000000; border-color: #00d4ff;">
+                    <i class="fas fa-chart-area"></i>
+                    고급 분석
+                </a>
+                <a href="/calendar.html" class="config-link" style="background: #00ff88; color: #000000; border-color: #00ff88;">
+                    <i class="fas fa-calendar-alt"></i>
+                    거래 캘린더
+                </a>
+                <a href="/config.html" class="config-link">
+                    <i class="fas fa-cog"></i>
+                    API 설정
+                </a>
+                <div class="period-selector">
+                    <button class="period-btn" data-days="7">7일</button>
+                    <button class="period-btn" data-days="30">30일</button>
+                    <button class="period-btn active" data-days="90">90일</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 통계 카드 그리드 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-title">총 포지션</div>
+                <div class="stat-value" id="totalPositions">-</div>
+                <div class="stat-change" id="totalPositionsChange">거래 건수</div>
+            </div>
+
+            <div class="stat-card" id="totalPnlCard">
+                <div class="stat-title">총 수익</div>
+                <div class="stat-value" id="totalPnl">-</div>
+                <div class="stat-change" id="totalPnlChange">절대 수익</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-title">승률</div>
+                <div class="stat-value" id="winRate">-</div>
+                <div class="stat-change" id="winRateChange">전체 기간</div>
+            </div>
+
+            <div class="stat-card" id="avgPnlCard">
+                <div class="stat-title">평균 수익</div>
+                <div class="stat-value" id="avgPnl">-</div>
+                <div class="stat-change" id="avgPnlChange">거래당 평균</div>
+            </div>
+
+            <div class="stat-card positive">
+                <div class="stat-title">최대 수익</div>
+                <div class="stat-value" id="maxProfit">-</div>
+                <div class="stat-change" id="maxProfitChange">단일 거래 최고수익</div>
+            </div>
+
+            <div class="stat-card negative">
+                <div class="stat-title">최대 손실</div>
+                <div class="stat-value" id="maxLoss">-</div>
+                <div class="stat-change" id="maxLossChange">단일 거래 최대손실</div>
+            </div>
+
+            <div class="stat-card positive">
+                <div class="stat-title">최대 연속승</div>
+                <div class="stat-value" id="maxWinStreak">-</div>
+                <div class="stat-change" id="maxWinStreakPeriod">기간 내 최고 기록</div>
+            </div>
+
+            <div class="stat-card negative">
+                <div class="stat-title">최대 연속패</div>
+                <div class="stat-value" id="maxLossStreak">-</div>
+                <div class="stat-change" id="maxLossStreakPeriod">기간 내 최고 기록</div>
+            </div>
+
+            <div class="stat-card" id="netProfitCard">
+                <div class="stat-title">순수익</div>
+                <div class="stat-value" id="netProfit">-</div>
+                <div class="stat-change" id="netProfitChange">수수료 제외</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-title">계좌 잔고</div>
+                <div class="stat-value" id="accountBalance">-</div>
+                <div class="stat-change" id="accountBalanceChange">사용 가능 잔고</div>
+            </div>
+        </div>
+
+        <!-- 차트 섹션 -->
+        <div class="charts-section">
+            <div class="chart-card">
+                <h3 class="chart-title">일별 수익 추이</h3>
+                <div class="chart-container">
+                    <canvas id="dailyPnlChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">롱/숏 비율</h3>
+                <div class="chart-container">
+                    <canvas id="positionTypeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 누적 PnL 차트 섹션 -->
+        <div class="charts-section" style="margin-top: 20px;">
+            <div class="chart-card" style="grid-column: 1 / -1;">
+                <h3 class="chart-title">누적 PnL & 드로우다운</h3>
+                <div class="chart-container" style="height: 400px;">
+                    <canvas id="cumulativePnlChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 테이블 섹션 -->
+        <div class="tables-section">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">최근 PnL 거래 내역</h3>
+                </div>
+                <div class="table-container">
+                    <table id="recentTradesTable">
+                        <thead>
+                            <tr>
+                                <th>심볼</th>
+                                <th>포지션</th>
+                                <th>PnL</th>
+                                <th>시간</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="4" class="loading">
+                                    <div class="spinner"></div>
+                                    데이터 로딩 중...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">일별 PnL</h3>
+                </div>
+                <div class="table-container">
+                    <table id="dailyPnlTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 35%;">날짜</th>
+                                <th style="width: 20%;">포지션</th>
+                                <th style="width: 25%;">수익</th>
+                                <th style="width: 20%;">승률</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="4" class="loading">
+                                    <div class="spinner"></div>
+                                    데이터 로딩 중...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let currentDays = 90;
+        let dailyChart, positionChart, cumulativePnlChart;
+
+        // 페이지 로드시 초기화
+        function initializePage() {
+            console.log('DOM loaded, initializing dashboard...');
+            
+            // 공통 헤더 초기화
+            const commonHeader = new CommonHeader({
+                currentPage: 'analysis',
+                title: 'Bitget 거래 분석',
+                icon: 'fas fa-chart-line',
+                showPeriodSelector: true,
+                showConnectionStatus: true
+            });
+            
+            initializeEventListeners();
+            checkConnectionStatus();
+            loadDashboardData();
+            
+            // 연결 상태를 주기적으로 확인 (30초마다)
+            setInterval(checkConnectionStatus, 30000);
+        }
+
+        // 페이지 로드시 초기화
+        document.addEventListener('DOMContentLoaded', () => {
+            initializePage();
+        });
+
+        // 이벤트 리스너 초기화
+        function initializeEventListeners() {
+            console.log('Initializing event listeners...');
+            const buttons = document.querySelectorAll('.period-btn');
+            console.log('Found', buttons.length, 'period buttons');
+            
+            buttons.forEach(btn => {
+                console.log('Adding listener to button:', btn.textContent, 'days:', btn.dataset.days);
+                btn.addEventListener('click', function() {
+                    console.log('Period button clicked:', this.textContent, 'days:', this.dataset.days);
+                    console.log('Previous currentDays:', currentDays);
+                    
+                    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentDays = parseInt(this.dataset.days);
+                    
+                    console.log('New currentDays:', currentDays);
+                    console.log('Loading dashboard data for', currentDays, 'days...');
+                    loadDashboardData();
+                });
+            });
+        }
+
+        // 연결 상태 확인
+        async function checkConnectionStatus() {
+            const statusElement = document.getElementById('connectionStatus');
+            const statusText = document.getElementById('statusText');
+            
+            try {
+                const response = await fetch(`${API_BASE}/sync-status`);
+                const result = await response.json();
+                
+                if (result.success && result.data.hasApiKeys) {
+                    updateConnectionStatus('connected', 'API 연결됨');
+                    
+                    // 마지막 동기화 시간 표시
+                    if (result.data.lastSyncDate) {
+                        const lastSync = new Date(result.data.lastSyncDate);
+                        const now = new Date();
+                        const diffMinutes = Math.floor((now - lastSync) / (1000 * 60));
+                        
+                        if (diffMinutes < 60) {
+                            statusText.textContent = `연결됨 (${diffMinutes}분 전 동기화)`;
+                        } else if (diffMinutes < 1440) {
+                            statusText.textContent = `연결됨 (${Math.floor(diffMinutes / 60)}시간 전 동기화)`;
+                        } else {
+                            statusText.textContent = `연결됨 (${Math.floor(diffMinutes / 1440)}일 전 동기화)`;
+                        }
+                    }
+                } else {
+                    updateConnectionStatus('disconnected', 'API 키 없음');
+                }
+            } catch (error) {
+                console.error('Connection status check failed:', error);
+                updateConnectionStatus('disconnected', '연결 오류');
+            }
+        }
+
+        // 연결 상태 UI 업데이트
+        function updateConnectionStatus(status, text) {
+            const statusElement = document.getElementById('connectionStatus');
+            const statusText = document.getElementById('statusText');
+            
+            // 기존 상태 클래스 제거
+            statusElement.classList.remove('status-connected', 'status-disconnected', 'status-checking');
+            
+            // 새 상태 클래스 추가
+            statusElement.classList.add(`status-${status}`);
+            statusText.textContent = text;
+        }
+
+        // 대시보드 데이터 로드 (전역 함수로 등록하여 공통 헤더에서 호출 가능)
+        window.loadDashboardData = async function() {
+            try {
+                console.log('=== Loading dashboard data for', currentDays, 'days ===');
+                await Promise.all([
+                    loadStats(),
+                    loadAccountBalance(),
+                    loadStreakAnalysis(),
+                    loadDailyChart(),
+                    loadCumulativePnlChart(),
+                    loadRecentTradesTable(),
+                    loadDailyPnlTable()
+                ]);
+                console.log('=== Dashboard data loading completed ===');
+            } catch (error) {
+                console.error('대시보드 데이터 로드 오류:', error);
+            }
+        }
+        
+        // 기간 변경 처리 (전역 함수로 등록하여 공통 헤더에서 호출 가능)
+        window.updateDashboard = function(days) {
+            currentDays = days;
+            console.log('Dashboard period changed to:', days);
+            window.loadDashboardData();
+        }
+
+        // 통계 데이터 로드
+        async function loadStats() {
+            try {
+                console.log('Loading stats for days:', currentDays);
+                console.log('API URL:', `${API_BASE}/closed-pnl-stats?days=${currentDays}`);
+                const response = await fetch(`${API_BASE}/closed-pnl-stats?days=${currentDays}`);
+                console.log('Stats response status:', response.status);
+                
+                if (!response.ok) {
+                    console.error('Stats response not ok:', response.status, response.statusText);
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Stats result:', result);
+                
+                if (result.success) {
+                    updateStatsCards(result.data);
+                    console.log('Stats cards updated successfully');
+                } else {
+                    console.error('API returned error:', result.message);
+                }
+            } catch (error) {
+                console.error('통계 데이터 로드 오류:', error);
+                // Show error message in UI
+                document.getElementById('totalPositions').textContent = 'Error';
+                document.getElementById('totalPnl').textContent = 'Error';
+            }
+        }
+
+        // 통계 카드 업데이트
+        function updateStatsCards(stats) {
+            console.log('Updating stats cards with data:', stats);
+            
+            document.getElementById('totalPositions').textContent = stats.total_positions.toLocaleString();
+            document.getElementById('totalPnl').textContent = formatCurrency(stats.total_pnl);
+            document.getElementById('winRate').textContent = stats.win_rate.toFixed(1) + '%';
+            document.getElementById('avgPnl').textContent = formatCurrency(stats.avg_pnl);
+            document.getElementById('maxProfit').textContent = formatCurrency(stats.max_profit);
+            document.getElementById('maxLoss').textContent = formatCurrency(stats.max_loss);
+            document.getElementById('netProfit').textContent = formatCurrency(stats.total_net_profit);
+
+            // 색상 업데이트
+            updateStatColor('totalPnl', stats.total_pnl);
+            updateStatColor('avgPnl', stats.avg_pnl);
+            updateStatColor('netProfit', stats.total_net_profit);
+            
+            console.log('Stats cards updated successfully');
+        }
+
+        // 통계 값 색상 업데이트
+        function updateStatColor(elementId, value) {
+            const element = document.getElementById(elementId);
+            element.className = 'stat-value ' + (value > 0 ? 'positive' : value < 0 ? 'negative' : 'neutral');
+            
+            // 카드 자체에도 색상 클래스 적용
+            const cardId = elementId + 'Card';
+            const card = document.getElementById(cardId);
+            if (card) {
+                card.className = card.className.replace(/\b(positive|negative|neutral)\b/g, '');
+                card.className += ' ' + (value > 0 ? 'positive' : value < 0 ? 'negative' : 'neutral');
+            }
+        }
+
+        // 계좌 잔고 로드
+        async function loadAccountBalance() {
+            try {
+                console.log('Loading account balance...');
+                const response = await fetch(`${API_BASE}/account-balance`);
+                console.log('Account balance response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Account balance result:', result);
+                
+                if (result.success) {
+                    updateAccountBalance(result.data);
+                    console.log('Account balance updated successfully');
+                } else {
+                    console.error('Account balance API returned error:', result.message);
+                    // 잔고 정보가 없는 경우 기본값 표시
+                    document.getElementById('accountBalance').textContent = '$0.00';
+                    document.getElementById('accountBalanceChange').textContent = '잔고 없음';
+                }
+            } catch (error) {
+                console.error('계좌 잔고 로드 오류:', error);
+                // 오류 시 기본값 표시
+                document.getElementById('accountBalance').textContent = 'Error';
+                document.getElementById('accountBalanceChange').textContent = '로드 실패';
+            }
+        }
+
+        // 계좌 잔고 업데이트
+        function updateAccountBalance(data) {
+            console.log('Updating account balance with data:', data);
+            
+            // 총 잔고 표시
+            document.getElementById('accountBalance').textContent = formatCurrency(data.totalBalance);
+            
+            // 주요 코인별 잔고 표시 (상위 3개)
+            if (data.balances && data.balances.length > 0) {
+                const mainBalances = data.balances.slice(0, 3);
+                const balanceText = mainBalances.map(balance => 
+                    `${balance.coin}: ${formatCurrency(balance.total)}`
+                ).join(', ');
+                document.getElementById('accountBalanceChange').textContent = balanceText;
+            } else {
+                document.getElementById('accountBalanceChange').textContent = '사용 가능';
+            }
+            
+            console.log('Account balance updated successfully');
+        }
+
+        // 일별 차트 로드
+        async function loadDailyChart() {
+            try {
+                console.log('Loading daily chart for days:', currentDays);
+                const response = await fetch(`${API_BASE}/closed-pnl-daily?days=${currentDays}`);
+                console.log('Daily chart response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Daily chart result:', result);
+                
+                if (result.success) {
+                    updateDailyChart(result.data);
+                    console.log('Daily chart updated successfully');
+                } else {
+                    console.error('Daily chart API returned error:', result.message);
+                }
+            } catch (error) {
+                console.error('일별 차트 로드 오류:', error);
+            }
+        }
+
+        // 일별 차트 업데이트
+        function updateDailyChart(data) {
+            const ctx = document.getElementById('dailyPnlChart').getContext('2d');
+            
+            if (dailyChart) {
+                dailyChart.destroy();
+            }
+
+            const labels = data.map(item => item.trade_date).reverse();
+            const pnlData = data.map(item => parseFloat(item.daily_pnl || 0)).reverse();
+
+            dailyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '일별 수익',
+                        data: pnlData,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return formatCurrency(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 롱/숏 차트도 업데이트
+            updatePositionTypeChart(data);
+        }
+
+        // 포지션 타입 차트 업데이트
+        function updatePositionTypeChart(data) {
+            const ctx = document.getElementById('positionTypeChart').getContext('2d');
+            
+            if (positionChart) {
+                positionChart.destroy();
+            }
+
+            // 전체 기간의 롱/숏 집계
+            const totalLong = data.reduce((sum, item) => sum + (item.long_positions || 0), 0);
+            const totalShort = data.reduce((sum, item) => sum + (item.short_positions || 0), 0);
+
+            positionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['롱 포지션', '숏 포지션'],
+                    datasets: [{
+                        data: [totalLong, totalShort],
+                        backgroundColor: ['#00ff88', '#ff4444'],
+                        borderWidth: 0,
+                        borderColor: '#1a1a1a'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#ffffff'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 최근 PnL 거래 내역 테이블 로드
+        async function loadRecentTradesTable() {
+            try {
+                console.log('Loading recent trades table for days:', currentDays);
+                const response = await fetch(`${API_BASE}/recent-pnl-trades?days=${currentDays}&limit=10`);
+                console.log('Recent trades table response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Recent trades table result:', result);
+                
+                if (result.success) {
+                    updateRecentTradesTable(result.data);
+                    console.log('Recent trades table updated successfully');
+                } else {
+                    console.error('Recent trades table API returned error:', result.message);
+                }
+            } catch (error) {
+                console.error('최근 거래 내역 테이블 로드 오류:', error);
+            }
+        }
+
+        // 최근 PnL 거래 내역 테이블 업데이트
+        function updateRecentTradesTable(data) {
+            const tbody = document.querySelector('#recentTradesTable tbody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #64748b;">데이터가 없습니다</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map(trade => {
+                const tradeDate = new Date(trade.trade_time);
+                const timeString = tradeDate.toLocaleString('ko-KR', {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                return `
+                    <tr>
+                        <td class="symbol-cell">${trade.symbol}</td>
+                        <td>
+                            <span class="${trade.hold_side === 'long' ? 'positive' : 'negative'}">
+                                ${trade.hold_side === 'long' ? 'LONG' : 'SHORT'}
+                            </span>
+                        </td>
+                        <td class="pnl-cell ${trade.pnl > 0 ? 'positive' : trade.pnl < 0 ? 'negative' : 'neutral'}">
+                            ${formatCurrency(trade.pnl)}
+                        </td>
+                        <td style="font-size: 12px; color: #64748b;">${timeString}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 일별 PnL 테이블 로드
+        async function loadDailyPnlTable() {
+            try {
+                console.log('Loading daily PnL table for days:', currentDays);
+                const response = await fetch(`${API_BASE}/closed-pnl-daily?days=${currentDays}`);
+                console.log('Daily PnL table response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Daily PnL table result:', result);
+                
+                if (result.success) {
+                    updateDailyPnlTable(result.data);
+                    console.log('Daily PnL table updated successfully');
+                } else {
+                    console.error('Daily PnL table API returned error:', result.message);
+                }
+            } catch (error) {
+                console.error('일별 PnL 테이블 로드 오류:', error);
+            }
+        }
+
+        // 일별 PnL 테이블 업데이트
+        function updateDailyPnlTable(data) {
+            const tbody = document.querySelector('#dailyPnlTable tbody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #64748b;">데이터가 없습니다</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.slice(0, 10).map((item, index) => {
+                const date = item.trade_date;
+                const winRate = item.daily_positions > 0 ? ((item.winning_positions / item.daily_positions) * 100).toFixed(1) : '0.0';
+                const rowId = `daily-row-${index}`;
+                const detailRowId = `detail-row-${index}`;
+                
+                return `
+                    <tr class="expandable-row" id="${rowId}" onclick="toggleDailyDetails('${date}', ${index})">
+                        <td>
+                            <span class="expand-icon">▶</span>
+                            ${date}
+                        </td>
+                        <td>${item.daily_positions}</td>
+                        <td class="pnl-cell ${item.daily_pnl > 0 ? 'positive' : item.daily_pnl < 0 ? 'negative' : 'neutral'}">
+                            ${formatCurrency(item.daily_pnl)}
+                        </td>
+                        <td>${winRate}%</td>
+                    </tr>
+                    <tr class="detail-row" id="${detailRowId}" style="display: none;">
+                        <td colspan="4">
+                            <div class="detail-container">
+                                <div class="detail-header">
+                                    <i class="fas fa-chart-line"></i>
+                                    ${date} 거래 내역
+                                </div>
+                                <div id="detail-content-${index}" class="loading-details">
+                                    <div class="spinner"></div>
+                                    거래 내역을 로딩 중...
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // 일별 상세 내역 토글
+        async function toggleDailyDetails(date, index) {
+            const mainRow = document.getElementById(`daily-row-${index}`);
+            const detailRow = document.getElementById(`detail-row-${index}`);
+            const expandIcon = mainRow.querySelector('.expand-icon');
+            const detailContent = document.getElementById(`detail-content-${index}`);
+            
+            if (detailRow.style.display === 'none') {
+                // 확장
+                detailRow.style.display = 'table-row';
+                mainRow.classList.add('expanded');
+                expandIcon.classList.add('expanded');
+                
+                // 데이터 로드
+                try {
+                    console.log(`API 호출: ${API_BASE}/daily-trades/${date}`);
+                    const response = await fetch(`${API_BASE}/daily-trades/${date}`);
+                    const result = await response.json();
+                    
+                    console.log('API 응답:', result);
+                    
+                    if (result.success && result.data.length > 0) {
+                        console.log(`${date} 거래 내역 ${result.data.length}개 로드됨`);
+                        updateDailyDetailContent(detailContent, result.data, date);
+                    } else {
+                        console.log(`${date}에 거래 내역이 없습니다. 응답:`, result);
+                        detailContent.innerHTML = `<div style="text-align: center; color: #6b7280;">해당 날짜에 거래 내역이 없습니다.<br><small>API 응답: ${result.count || 0}개</small></div>`;
+                    }
+                } catch (error) {
+                    console.error('일별 상세 내역 로드 오류:', error);
+                    detailContent.innerHTML = '<div style="text-align: center; color: #dc2626;">데이터 로드 중 오류가 발생했습니다.</div>';
+                }
+            } else {
+                // 축소
+                detailRow.style.display = 'none';
+                mainRow.classList.remove('expanded');
+                expandIcon.classList.remove('expanded');
+            }
+        }
+        
+        // 일별 상세 내역 콘텐츠 업데이트
+        function updateDailyDetailContent(container, trades, date) {
+            const totalPnl = trades.reduce((sum, trade) => sum + trade.pnl, 0);
+            const totalFee = trades.reduce((sum, trade) => sum + (trade.fee || 0), 0);
+            const profitTrades = trades.filter(trade => trade.pnl > 0).length;
+            const lossTrades = trades.filter(trade => trade.pnl < 0).length;
+            
+            container.innerHTML = `
+                <div class="detail-grid" style="margin-bottom: 16px;">
+                    <div class="detail-item ${totalPnl >= 0 ? 'profit' : 'loss'}">
+                        <span class="detail-label">총 PnL</span>
+                        <span class="detail-value ${totalPnl >= 0 ? 'positive' : 'negative'}">${formatCurrency(totalPnl)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">총 거래</span>
+                        <span class="detail-value">${trades.length}건</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">수익 거래</span>
+                        <span class="detail-value positive">${profitTrades}건</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">손실 거래</span>
+                        <span class="detail-value negative">${lossTrades}건</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">총 수수료</span>
+                        <span class="detail-value negative">${formatCurrency(totalFee)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">승률</span>
+                        <span class="detail-value">${trades.length > 0 ? ((profitTrades / trades.length) * 100).toFixed(1) : 0}%</span>
+                    </div>
+                </div>
+                
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                        <thead>
+                            <tr style="background-color: #f1f5f9;">
+                                <th style="padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0;">시간</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0;">심볼</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0;">포지션</th>
+                                <th style="padding: 8px; text-align: right; border-bottom: 1px solid #e2e8f0;">크기</th>
+                                <th style="padding: 8px; text-align: right; border-bottom: 1px solid #e2e8f0;">평균가</th>
+                                <th style="padding: 8px; text-align: right; border-bottom: 1px solid #e2e8f0;">PnL</th>
+                                <th style="padding: 8px; text-align: right; border-bottom: 1px solid #e2e8f0;">수수료</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${trades.map(trade => {
+                                const tradeTime = new Date(trade.trade_time);
+                                const timeString = tradeTime.toLocaleTimeString('ko-KR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit'
+                                });
+                                
+                                return `
+                                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                                        <td style="padding: 8px; color: #6b7280;">${timeString}</td>
+                                        <td style="padding: 8px; font-weight: 600; color: #3b82f6;">${trade.symbol}</td>
+                                        <td style="padding: 8px;">
+                                            <span class="${trade.hold_side === 'long' ? 'positive' : 'negative'}" style="font-weight: 500;">
+                                                ${trade.hold_side === 'long' ? 'LONG' : 'SHORT'}
+                                            </span>
+                                        </td>
+                                        <td style="padding: 8px; text-align: right;">${(trade.size || 0).toLocaleString()}</td>
+                                        <td style="padding: 8px; text-align: right;">${formatCurrency(trade.avg_price || 0)}</td>
+                                        <td style="padding: 8px; text-align: right; font-weight: 600;" class="${trade.pnl >= 0 ? 'positive' : 'negative'}">
+                                            ${formatCurrency(trade.pnl)}
+                                        </td>
+                                        <td style="padding: 8px; text-align: right; color: #6b7280;">${formatCurrency(trade.fee || 0)}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // 누적 PnL 차트 로드
+        async function loadCumulativePnlChart() {
+            try {
+                console.log('Loading cumulative PnL chart for days:', currentDays);
+                const response = await fetch(`${API_BASE}/cumulative-pnl?days=${currentDays}`);
+                console.log('Cumulative PnL chart response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Cumulative PnL chart result:', result);
+                
+                if (result.success) {
+                    updateCumulativePnlChart(result.data);
+                    console.log('Cumulative PnL chart updated successfully');
+                } else {
+                    console.error('Cumulative PnL chart API returned error:', result.message);
+                }
+            } catch (error) {
+                console.error('누적 PnL 차트 로드 오류:', error);
+            }
+        }
+
+        // 누적 PnL 차트 업데이트
+        function updateCumulativePnlChart(data) {
+            const ctx = document.getElementById('cumulativePnlChart').getContext('2d');
+            
+            if (cumulativePnlChart) {
+                cumulativePnlChart.destroy();
+            }
+            
+            if (!data || data.length === 0) {
+                console.log('No data for cumulative PnL chart');
+                return;
+            }
+            
+            // 일별 데이터를 시간순으로 정렬 (오래된 것부터)
+            const sortedData = [...data].sort((a, b) => new Date(a.trade_date) - new Date(b.trade_date));
+            
+            // 누적 PnL 계산
+            let cumulativePnL = 0;
+            let runningPeak = 0;
+            const labels = [];
+            const cumulativePnLData = [];
+            const drawdownData = [];
+            
+            sortedData.forEach(item => {
+                cumulativePnL += parseFloat(item.daily_pnl || 0);
+                runningPeak = Math.max(runningPeak, cumulativePnL);
+                const drawdown = cumulativePnL - runningPeak;
+                
+                labels.push(item.trade_date);
+                cumulativePnLData.push(cumulativePnL);
+                drawdownData.push(drawdown);
+            });
+            
+            cumulativePnlChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '누적 PnL (USDT)',
+                            data: cumulativePnLData,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: false,
+                            borderWidth: 2,
+                            tension: 0.1
+                        },
+                        {
+                            label: '드로우다운 (USDT)',
+                            data: drawdownData,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            fill: true,
+                            borderWidth: 2,
+                            tension: 0.1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: '날짜'
+                            }
+                        },
+                        y: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'PnL (USDT)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return formatCurrency(value);
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+
+        // 연속 손익 분석 로드
+        async function loadStreakAnalysis() {
+            try {
+                console.log('Loading streak analysis for days:', currentDays);
+                const response = await fetch(`${API_BASE}/streak-analysis?days=${currentDays}`);
+                console.log('Streak analysis response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Streak analysis result:', result);
+                
+                if (result.success) {
+                    updateStreakAnalysis(result.data);
+                    console.log('Streak analysis updated successfully');
+                } else {
+                    console.error('Streak analysis API returned error:', result.message);
+                    // 오류 시 기본값 표시
+                    document.getElementById('maxWinStreak').textContent = '0';
+                    document.getElementById('maxLossStreak').textContent = '0';
+                    document.getElementById('maxWinStreakPeriod').textContent = '기록 없음';
+                    document.getElementById('maxLossStreakPeriod').textContent = '기록 없음';
+                }
+            } catch (error) {
+                console.error('연속 손익 분석 로드 오류:', error);
+                // 오류 시 기본값 표시
+                document.getElementById('maxWinStreak').textContent = 'Error';
+                document.getElementById('maxLossStreak').textContent = 'Error';
+                document.getElementById('maxWinStreakPeriod').textContent = '로드 실패';
+                document.getElementById('maxLossStreakPeriod').textContent = '로드 실패';
+            }
+        }
+
+        // 연속 손익 분석 업데이트
+        function updateStreakAnalysis(data) {
+            console.log('Updating streak analysis with data:', data);
+            
+            if (data && data.length > 0) {
+                const streakData = data[0]; // 첫 번째 결과 사용
+                
+                // 기간 내 최대 연속승을 메인 숫자로 표시
+                document.getElementById('maxWinStreak').textContent = streakData.max_win_streak || '0';
+                document.getElementById('maxWinStreakPeriod').textContent = `${currentDays}일 기간 내 최고 기록`;
+                
+                // 기간 내 최대 연속패를 메인 숫자로 표시
+                document.getElementById('maxLossStreak').textContent = streakData.max_loss_streak || '0';
+                document.getElementById('maxLossStreakPeriod').textContent = `${currentDays}일 기간 내 최고 기록`;
+            } else {
+                // 데이터가 없는 경우 기본값 표시
+                document.getElementById('maxWinStreak').textContent = '0';
+                document.getElementById('maxLossStreak').textContent = '0';
+                document.getElementById('maxWinStreakPeriod').textContent = `${currentDays}일 기간 내 기록 없음`;
+                document.getElementById('maxLossStreakPeriod').textContent = `${currentDays}일 기간 내 기록 없음`;
+            }
+            
+            console.log('Streak analysis updated successfully');
+        }
+
+        // 통화 포맷팅
+        function formatCurrency(value) {
+            if (value === null || value === undefined) return '$0.00';
+            const num = parseFloat(value);
+            if (isNaN(num)) return '$0.00';
+            
+            const sign = num >= 0 ? '' : '-';
+            const absValue = Math.abs(num);
+            
+            return sign + '$' + absValue.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+    </script>
+</body>
+</html>

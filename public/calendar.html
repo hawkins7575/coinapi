@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>거래 캘린더 - Bitget Trading Analytics</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="/js/common-header.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-links a {
+            color: #64748b;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .nav-links a:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .nav-links a.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .month-navigation {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-button {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        .nav-button:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .current-month {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0f172a;
+            margin: 0 1rem;
+        }
+
+        .calendar-summary {
+            display: flex;
+            gap: 2rem;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .summary-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .positive { color: #059669; }
+        .negative { color: #dc2626; }
+        .neutral { color: #64748b; }
+
+        .calendar-grid {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            margin-bottom: 1px;
+        }
+
+        .weekday {
+            background: #f8fafc;
+            color: #64748b;
+            text-align: center;
+            padding: 1rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            border-radius: 6px 6px 0 0;
+        }
+
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background: #e2e8f0;
+        }
+
+        .calendar-day {
+            background: white;
+            min-height: 120px;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .calendar-day:hover {
+            background: #f8fafc;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .calendar-day.other-month {
+            background: #f8fafc;
+            color: #cbd5e1;
+        }
+
+        .calendar-day.today {
+            background: #dbeafe;
+            border: 2px solid #3b82f6;
+        }
+
+        .calendar-day.has-trades {
+            border-left: 4px solid #059669;
+        }
+
+        .calendar-day.has-losses {
+            border-left: 4px solid #dc2626;
+        }
+
+        .calendar-day.has-diary::after {
+            content: '📔';
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .day-number {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #0f172a;
+        }
+
+        .day-pnl {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .day-trades {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #64748b;
+        }
+
+        .error {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 1rem;
+            border-radius: 6px;
+            text-align: center;
+            margin: 1rem 0;
+            border: 1px solid #fecaca;
+        }
+
+        /* 모달 스타일 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 20px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #64748b;
+            padding: 0.25rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .close:hover {
+            background: #e2e8f0;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .mood-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .mood-option {
+            padding: 0.5rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        .mood-option.selected {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            background: #f8fafc;
+        }
+
+        .daily-stats {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            text-align: center;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        /* 토스트 메시지 애니메이션 */
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>거래 캘린더</h1>
+        <div class="nav-links">
+            <div id="user-menu" style="display: none;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <span id="user-email" style="color: #64748b; font-size: 0.9rem;"></span>
+                    <button id="logout-btn" style="padding: 6px 12px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem;">
+                        <i class="fas fa-sign-out-alt"></i> 로그아웃
+                    </button>
+                </div>
+            </div>
+                <a href="/analysis.html">거래분석</a>
+                <a href="/advanced-analysis.html">고급분석</a>
+                <a href="/calendar.html" class="active">캘린더</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="calendar-header">
+            <div class="month-navigation">
+                <button class="nav-button" id="prevMonth">◀ 이전</button>
+                <div class="current-month" id="currentMonth">2025년 7월</div>
+                <button class="nav-button" id="nextMonth">다음 ▶</button>
+            </div>
+            <div class="calendar-summary">
+                <div class="summary-item">
+                    <div class="summary-value" id="monthlyPnL">-</div>
+                    <div>월간 PnL</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="tradingDays">-</div>
+                    <div>거래일</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="winRate">-</div>
+                    <div>승률</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="calendar-grid">
+            <div class="calendar-weekdays">
+                <div class="weekday">일</div>
+                <div class="weekday">월</div>
+                <div class="weekday">화</div>
+                <div class="weekday">수</div>
+                <div class="weekday">목</div>
+                <div class="weekday">금</div>
+                <div class="weekday">토</div>
+            </div>
+            <div class="calendar-days" id="calendarDays">
+                <div class="loading">캘린더 로딩 중...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 매매일지 모달 -->
+    <div id="diaryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">매매일지</h2>
+                <button class="close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="daily-stats" id="dailyStats" style="display: none;">
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">일간 PnL</div>
+                            <div class="stat-value" id="dailyPnL">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">거래 수</div>
+                            <div class="stat-value" id="dailyTrades">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">승률</div>
+                            <div class="stat-value" id="dailyWinRate">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="diaryForm">
+                    <div class="form-group">
+                        <label for="diaryTitle">제목</label>
+                        <input type="text" id="diaryTitle" class="form-control" placeholder="오늘의 거래 요약">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="diaryMood">오늘의 기분</label>
+                        <div class="mood-selector">
+                            <div class="mood-option" data-mood="good">😊 좋음</div>
+                            <div class="mood-option selected" data-mood="neutral">😐 보통</div>
+                            <div class="mood-option" data-mood="bad">😞 나쁨</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="diaryContent">거래 일지</label>
+                        <textarea id="diaryContent" class="form-control" rows="4" placeholder="오늘의 거래에 대한 전반적인 내용을 기록하세요..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="marketAnalysis">시장 분석</label>
+                        <textarea id="marketAnalysis" class="form-control" rows="3" placeholder="시장 상황과 트렌드에 대한 분석을 기록하세요..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lessonsLearned">교훈 및 개선점</label>
+                        <textarea id="lessonsLearned" class="form-control" rows="3" placeholder="오늘 거래에서 배운 점이나 앞으로 개선할 점을 기록하세요..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelBtn">취소</button>
+                <button type="button" class="btn btn-primary" id="saveDiaryBtn">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        
+        // 현재 표시 중인 년월
+        let currentYear = new Date().getFullYear();
+        let currentMonth = new Date().getMonth() + 1;
+        let selectedDate = null;
+        
+        // 월별 데이터 캐시
+        let monthlyData = {};
+        let diaryData = {};
+
+        // 페이지 로드 시 초기화
+
+        function initializePage() {
+            // 공통 헤더 초기화
+            const commonHeader = new CommonHeader({
+                currentPage: 'calendar',
+                title: 'Bitget 거래 캘린더',
+                icon: 'fas fa-calendar-alt',
+                showPeriodSelector: false,
+                showConnectionStatus: false
+            });
+            
+            loadCalendar();
+            setupEventListeners();
+        }
+
+        // 페이지 로드시 인증 초기화
+        document.addEventListener('DOMContentLoaded', () => {
+            initializePage();
+        });
+
+        function setupEventListeners() {
+            // 월 네비게이션
+            document.getElementById('prevMonth').addEventListener('click', () => {
+                if (currentMonth === 1) {
+                    currentMonth = 12;
+                    currentYear--;
+                } else {
+                    currentMonth--;
+                }
+                loadCalendar();
+            });
+
+            document.getElementById('nextMonth').addEventListener('click', () => {
+                if (currentMonth === 12) {
+                    currentMonth = 1;
+                    currentYear++;
+                } else {
+                    currentMonth++;
+                }
+                loadCalendar();
+            });
+
+            // 모달 관련
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            document.getElementById('cancelBtn').addEventListener('click', closeModal);
+            document.getElementById('saveDiaryBtn').addEventListener('click', saveDiary);
+
+            // 모달 외부 클릭 시 닫기
+            document.getElementById('diaryModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+
+            // 기분 선택
+            document.querySelectorAll('.mood-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.mood-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+        }
+
+        async function loadCalendar() {
+            try {
+                // 월 표시 업데이트
+                document.getElementById('currentMonth').textContent = `${currentYear}년 ${currentMonth}월`;
+                
+                // 캘린더 그리드 로딩 표시
+                document.getElementById('calendarDays').innerHTML = '<div class="loading">캘린더 로딩 중...</div>';
+                
+                // 병렬 데이터 로드
+                const [pnlData, diaryListData] = await Promise.all([
+                    loadMonthlyPnL(currentYear, currentMonth),
+                    loadMonthlyDiaries(currentYear, currentMonth)
+                ]);
+                
+                // 데이터 캐시
+                monthlyData = {};
+                diaryData = {};
+                
+                pnlData.forEach(day => {
+                    monthlyData[day.trade_date] = day;
+                });
+                
+                diaryListData.forEach(diary => {
+                    diaryData[diary.trade_date] = diary;
+                });
+                
+                // 캘린더 렌더링
+                renderCalendar();
+                updateMonthlySummary();
+                
+            } catch (error) {
+                console.error('캘린더 로드 오류:', error);
+                document.getElementById('calendarDays').innerHTML = '<div class="error">캘린더 로드 중 오류가 발생했습니다.</div>';
+            }
+        }
+
+        async function loadMonthlyPnL(year, month) {
+            const response = await fetch(`${API_BASE}/calendar/monthly-pnl/${year}/${month}`);
+            const result = await response.json();
+            
+            if (!result.success) {
+                throw new Error(result.message);
+            }
+            
+            return result.data;
+        }
+
+        async function loadMonthlyDiaries(year, month) {
+            const response = await fetch(`${API_BASE}/diary/list/${year}/${month}`);
+            const result = await response.json();
+            
+            if (!result.success) {
+                throw new Error(result.message);
+            }
+            
+            return result.data;
+        }
+
+        function renderCalendar() {
+            const calendarDays = document.getElementById('calendarDays');
+            const firstDay = new Date(currentYear, currentMonth - 1, 1);
+            const lastDay = new Date(currentYear, currentMonth, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            
+            let html = '';
+            let date = new Date(startDate);
+            
+            for (let week = 0; week < 6; week++) {
+                for (let day = 0; day < 7; day++) {
+                    const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                    const isCurrentMonth = date.getMonth() === currentMonth - 1;
+                    const isToday = dateStr === todayStr;
+                    const dayData = monthlyData[dateStr];
+                    const hasDiary = diaryData[dateStr];
+                    
+                    let classes = ['calendar-day'];
+                    if (!isCurrentMonth) classes.push('other-month');
+                    if (isToday) classes.push('today');
+                    if (dayData) {
+                        if (dayData.daily_pnl > 0) classes.push('has-trades');
+                        if (dayData.daily_pnl < 0) classes.push('has-losses');
+                    }
+                    if (hasDiary) classes.push('has-diary');
+                    
+                    html += `
+                        <div class="${classes.join(' ')}" data-date="${dateStr}" onclick="openDayModal('${dateStr}')">
+                            <div class="day-number">${date.getDate()}</div>
+                            ${dayData ? `
+                                <div class="day-pnl ${dayData.daily_pnl >= 0 ? 'positive' : 'negative'}">
+                                    ${dayData.daily_pnl >= 0 ? '+' : ''}${dayData.daily_pnl}
+                                </div>
+                                <div class="day-trades">${dayData.trade_count}건</div>
+                            ` : ''}
+                        </div>
+                    `;
+                    
+                    date.setDate(date.getDate() + 1);
+                }
+            }
+            
+            calendarDays.innerHTML = html;
+        }
+
+        function updateMonthlySummary() {
+            let totalPnL = 0;
+            let tradingDays = 0;
+            let winningDays = 0;
+            
+            Object.values(monthlyData).forEach(day => {
+                totalPnL += day.daily_pnl;
+                tradingDays++;
+                if (day.daily_pnl > 0) winningDays++;
+            });
+            
+            const winRate = tradingDays > 0 ? (winningDays / tradingDays * 100) : 0;
+            
+            document.getElementById('monthlyPnL').textContent = totalPnL >= 0 ? `+${totalPnL.toFixed(2)}` : totalPnL.toFixed(2);
+            document.getElementById('monthlyPnL').className = `summary-value ${totalPnL >= 0 ? 'positive' : 'negative'}`;
+            document.getElementById('tradingDays').textContent = `${tradingDays}일`;
+            document.getElementById('winRate').textContent = `${winRate.toFixed(1)}%`;
+        }
+
+        async function openDayModal(dateStr) {
+            selectedDate = dateStr;
+            const [year, month, day] = dateStr.split('-');
+            
+            // 모달 제목 설정
+            document.getElementById('modalTitle').textContent = `${year}년 ${parseInt(month)}월 ${parseInt(day)}일 매매일지`;
+            
+            // 일간 통계 표시
+            const dayData = monthlyData[dateStr];
+            if (dayData) {
+                document.getElementById('dailyStats').style.display = 'block';
+                document.getElementById('dailyPnL').textContent = dayData.daily_pnl >= 0 ? `+${dayData.daily_pnl}` : dayData.daily_pnl;
+                document.getElementById('dailyPnL').className = `stat-value ${dayData.daily_pnl >= 0 ? 'positive' : 'negative'}`;
+                document.getElementById('dailyTrades').textContent = `${dayData.trade_count}건`;
+                
+                const winRate = dayData.trade_count > 0 ? (dayData.winning_trades / dayData.trade_count * 100) : 0;
+                document.getElementById('dailyWinRate').textContent = `${winRate.toFixed(1)}%`;
+            } else {
+                document.getElementById('dailyStats').style.display = 'none';
+            }
+            
+            // 기존 일지 데이터 불러오기
+            let isViewMode = false;
+            try {
+                const response = await fetch(`${API_BASE}/diary/${dateStr}`);
+                const result = await response.json();
+                
+                if (result.success && result.data) {
+                    const diary = result.data;
+                    isViewMode = true;
+                    
+                    // 일지가 있는 경우 - 보기 모드
+                    setModalMode('view', diary);
+                } else {
+                    // 새 일지 - 편집 모드
+                    setModalMode('edit');
+                }
+            } catch (error) {
+                console.error('일지 로드 오류:', error);
+                setModalMode('edit');
+            }
+            
+            // 모달 표시
+            document.getElementById('diaryModal').style.display = 'block';
+        }
+        
+        function setModalMode(mode, diary = null) {
+            const formElements = document.querySelectorAll('#diaryForm input, #diaryForm textarea');
+            const moodOptions = document.querySelectorAll('.mood-option');
+            const saveBtnContainer = document.querySelector('.modal-footer');
+            
+            if (mode === 'view' && diary) {
+                // 보기 모드 - 저장된 일지 표시
+                document.getElementById('diaryTitle').value = diary.title || '';
+                document.getElementById('diaryContent').value = diary.content || '';
+                document.getElementById('marketAnalysis').value = diary.market_analysis || '';
+                document.getElementById('lessonsLearned').value = diary.lessons_learned || '';
+                
+                // 기분 설정
+                moodOptions.forEach(option => {
+                    option.classList.remove('selected');
+                    if (option.dataset.mood === diary.mood) {
+                        option.classList.add('selected');
+                    }
+                });
+                
+                // 폼 요소들을 읽기 전용으로 설정
+                formElements.forEach(element => {
+                    element.readOnly = true;
+                    element.style.backgroundColor = '#f8fafc';
+                    element.style.cursor = 'default';
+                });
+                
+                // 기분 선택 비활성화
+                moodOptions.forEach(option => {
+                    option.style.pointerEvents = 'none';
+                    option.style.opacity = '0.7';
+                });
+                
+                // 버튼을 편집/삭제 모드로 변경
+                saveBtnContainer.innerHTML = `
+                    <button type="button" class="btn btn-secondary" id="cancelBtn">닫기</button>
+                    <button type="button" class="btn" id="deleteDiaryBtn" style="background: #dc2626; color: white; border-color: #dc2626;">삭제</button>
+                    <button type="button" class="btn btn-primary" id="editDiaryBtn">편집</button>
+                `;
+                
+                // 버튼 이벤트 추가
+                document.getElementById('editDiaryBtn').addEventListener('click', () => setModalMode('edit', diary));
+                document.getElementById('deleteDiaryBtn').addEventListener('click', () => deleteDiary(selectedDate));
+                document.getElementById('cancelBtn').addEventListener('click', closeModal);
+                
+            } else {
+                // 편집 모드
+                if (diary) {
+                    // 기존 일지 편집
+                    document.getElementById('diaryTitle').value = diary.title || '';
+                    document.getElementById('diaryContent').value = diary.content || '';
+                    document.getElementById('marketAnalysis').value = diary.market_analysis || '';
+                    document.getElementById('lessonsLearned').value = diary.lessons_learned || '';
+                    
+                    moodOptions.forEach(option => {
+                        option.classList.remove('selected');
+                        if (option.dataset.mood === diary.mood) {
+                            option.classList.add('selected');
+                        }
+                    });
+                } else {
+                    // 새 일지
+                    document.getElementById('diaryForm').reset();
+                    moodOptions.forEach(option => {
+                        option.classList.remove('selected');
+                        if (option.dataset.mood === 'neutral') {
+                            option.classList.add('selected');
+                        }
+                    });
+                }
+                
+                // 폼 요소들을 편집 가능하게 설정
+                formElements.forEach(element => {
+                    element.readOnly = false;
+                    element.style.backgroundColor = 'white';
+                    element.style.cursor = 'text';
+                });
+                
+                // 기분 선택 활성화
+                moodOptions.forEach(option => {
+                    option.style.pointerEvents = 'auto';
+                    option.style.opacity = '1';
+                });
+                
+                // 저장/취소 버튼으로 변경
+                saveBtnContainer.innerHTML = `
+                    <button type="button" class="btn btn-secondary" id="cancelBtn">취소</button>
+                    <button type="button" class="btn btn-primary" id="saveDiaryBtn">저장</button>
+                `;
+                
+                // 버튼 이벤트 추가
+                document.getElementById('cancelBtn').addEventListener('click', closeModal);
+                document.getElementById('saveDiaryBtn').addEventListener('click', saveDiary);
+                
+                // 기분 선택 이벤트 재추가
+                moodOptions.forEach(option => {
+                    option.addEventListener('click', function() {
+                        moodOptions.forEach(o => o.classList.remove('selected'));
+                        this.classList.add('selected');
+                    });
+                });
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('diaryModal').style.display = 'none';
+            selectedDate = null;
+        }
+
+        async function saveDiary() {
+            if (!selectedDate) return;
+            
+            const selectedMood = document.querySelector('.mood-option.selected')?.dataset.mood || 'neutral';
+            
+            const diaryData = {
+                trade_date: selectedDate,
+                title: document.getElementById('diaryTitle').value,
+                content: document.getElementById('diaryContent').value,
+                mood: selectedMood,
+                market_analysis: document.getElementById('marketAnalysis').value,
+                lessons_learned: document.getElementById('lessonsLearned').value
+            };
+            
+            try {
+                document.getElementById('saveDiaryBtn').textContent = '저장 중...';
+                document.getElementById('saveDiaryBtn').disabled = true;
+                
+                const response = await fetch(`${API_BASE}/diary`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(diaryData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 캐시 업데이트 - 일지 데이터 저장
+                    diaryData[selectedDate] = {
+                        ...diaryData,
+                        id: result.data.id,
+                        created_at: new Date().toISOString(),
+                        updated_at: new Date().toISOString()
+                    };
+                    
+                    // 캘린더 다시 렌더링하여 📔 아이콘 표시
+                    renderCalendar();
+                    
+                    // 모달 닫기
+                    closeModal();
+                    
+                    // 성공 메시지
+                    showSuccessMessage('매매일지가 성공적으로 저장되었습니다.');
+                } else {
+                    showErrorMessage('저장 중 오류가 발생했습니다: ' + result.message);
+                }
+            } catch (error) {
+                console.error('일지 저장 오류:', error);
+                showErrorMessage('저장 중 오류가 발생했습니다.');
+            } finally {
+                document.getElementById('saveDiaryBtn').textContent = '저장';
+                document.getElementById('saveDiaryBtn').disabled = false;
+            }
+        }
+        
+        function showSuccessMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #10b981;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                z-index: 9999;
+                font-weight: 500;
+                animation: slideIn 0.3s ease-out;
+            `;
+            messageDiv.textContent = message;
+            document.body.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.style.animation = 'slideOut 0.3s ease-in';
+                setTimeout(() => document.body.removeChild(messageDiv), 300);
+            }, 3000);
+        }
+        
+        function showErrorMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #dc2626;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                z-index: 9999;
+                font-weight: 500;
+                animation: slideIn 0.3s ease-out;
+            `;
+            messageDiv.textContent = message;
+            document.body.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.style.animation = 'slideOut 0.3s ease-in';
+                setTimeout(() => document.body.removeChild(messageDiv), 300);
+            }, 3000);
+        }
+
+        async function deleteDiary(dateStr) {
+            if (!dateStr) return;
+            
+            // 확인 대화상자
+            if (!confirm('이 매매일지를 삭제하시겠습니까?\n삭제된 일지는 복구할 수 없습니다.')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/diary/${dateStr}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 캐시에서 일지 데이터 제거
+                    delete diaryData[dateStr];
+                    
+                    // 캘린더 다시 렌더링하여 📔 아이콘 제거
+                    renderCalendar();
+                    
+                    // 모달 닫기
+                    closeModal();
+                    
+                    // 성공 메시지
+                    showSuccessMessage('매매일지가 삭제되었습니다.');
+                } else {
+                    showErrorMessage('삭제 중 오류가 발생했습니다: ' + result.message);
+                }
+            } catch (error) {
+                console.error('일지 삭제 오류:', error);
+                showErrorMessage('삭제 중 오류가 발생했습니다.');
+            }
+        }
+    </script>
+</body>
+</html>
